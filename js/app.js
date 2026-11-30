@@ -347,7 +347,7 @@ function header() {
     h(
       "div",
       { class: "brand" },
-      h("span", { class: "logo mono" }, "JC"),
+      h("span", { class: "logo mono" }, "ZG"),
       h(
         "div",
         {},

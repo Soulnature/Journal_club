@@ -5,7 +5,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export const DEFAULT_SETTINGS = Object.freeze({
-  title: "Journal Club",
+  title: "Zhi Group Journal Club",
   weekday: 1, // Monday
   startTime: "13:00",
   endTime: "14:00",

@@ -1,4 +1,4 @@
-# Imaging Genetics Journal Club
+# Zhi Group Journal Club
 
 **Live site: https://soulnature.github.io/Journal_club/**
 

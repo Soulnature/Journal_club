@@ -9,7 +9,7 @@ let data;
 if (seed || !existsSync(DATA)) {
   const members = ["Xingzhong Zhao", "Ziqian Xie", "Sheikh Muhammad Saiful Islam", "Si Mi", "Mengmeng Wang"];
   data = normalizeData({
-    settings: { title: "Journal Club", weekday: 1, startTime: "13:00", endTime: "14:00", timezone: "America/New_York", location: "" },
+    settings: { title: "Zhi Group Journal Club", weekday: 1, startTime: "13:00", endTime: "14:00", timezone: "America/New_York", location: "" },
     members,
     sessions: generateSessions({ startDate: "2026-11-30", count: members.length * 2, members }),
   });
@@ -17,5 +17,5 @@ if (seed || !existsSync(DATA)) {
 } else {
   data = normalizeData(JSON.parse(readFileSync(DATA, "utf8")));
 }
-writeFileSync("calendar.ics", buildIcs(data));
+writeFileSync("calendar.ics", buildIcs(data, "https://soulnature.github.io/Journal_club/"));
 console.log(`${data.sessions.length} sessions, ${data.members.length} members`);
