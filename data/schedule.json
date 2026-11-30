@@ -81,7 +81,7 @@
     },
     {
       "date": "2026-12-28",
-      "presenter": "Mengmeng Wang",
+      "presenter": "",
       "cancelled": true,
       "note": "Winter break",
       "paper": {
@@ -97,9 +97,9 @@
     },
     {
       "date": "2027-01-04",
-      "presenter": "Xingzhong Zhao",
+      "presenter": "Mengmeng Wang",
       "cancelled": false,
-      "note": "",
+      "note": "Winter break",
       "paper": {
         "title": "",
         "authors": "",
@@ -113,7 +113,7 @@
     },
     {
       "date": "2027-01-11",
-      "presenter": "Ziqian Xie",
+      "presenter": "Xingzhong Zhao",
       "cancelled": false,
       "note": "",
       "paper": {
@@ -129,70 +129,6 @@
     },
     {
       "date": "2027-01-18",
-      "presenter": "Sheikh Muhammad Saiful Islam",
-      "cancelled": false,
-      "note": "",
-      "paper": {
-        "title": "",
-        "authors": "",
-        "journal": "",
-        "year": "",
-        "url": "",
-        "abstract": "",
-        "pdf": "",
-        "pdfVersion": ""
-      }
-    },
-    {
-      "date": "2027-01-25",
-      "presenter": "Si Mi",
-      "cancelled": false,
-      "note": "",
-      "paper": {
-        "title": "",
-        "authors": "",
-        "journal": "",
-        "year": "",
-        "url": "",
-        "abstract": "",
-        "pdf": "",
-        "pdfVersion": ""
-      }
-    },
-    {
-      "date": "2027-02-01",
-      "presenter": "Mengmeng Wang",
-      "cancelled": false,
-      "note": "",
-      "paper": {
-        "title": "",
-        "authors": "",
-        "journal": "",
-        "year": "",
-        "url": "",
-        "abstract": "",
-        "pdf": "",
-        "pdfVersion": ""
-      }
-    },
-    {
-      "date": "2027-02-08",
-      "presenter": "Xingzhong Zhao",
-      "cancelled": false,
-      "note": "",
-      "paper": {
-        "title": "",
-        "authors": "",
-        "journal": "",
-        "year": "",
-        "url": "",
-        "abstract": "",
-        "pdf": "",
-        "pdfVersion": ""
-      }
-    },
-    {
-      "date": "2027-02-15",
       "presenter": "Ziqian Xie",
       "cancelled": false,
       "note": "",
@@ -208,7 +144,7 @@
       }
     },
     {
-      "date": "2027-02-22",
+      "date": "2027-01-25",
       "presenter": "Sheikh Muhammad Saiful Islam",
       "cancelled": false,
       "note": "",
@@ -224,7 +160,7 @@
       }
     },
     {
-      "date": "2027-03-01",
+      "date": "2027-02-01",
       "presenter": "Si Mi",
       "cancelled": false,
       "note": "",
@@ -240,7 +176,87 @@
       }
     },
     {
+      "date": "2027-02-08",
+      "presenter": "Mengmeng Wang",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    },
+    {
+      "date": "2027-02-15",
+      "presenter": "Xingzhong Zhao",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    },
+    {
+      "date": "2027-02-22",
+      "presenter": "Ziqian Xie",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    },
+    {
+      "date": "2027-03-01",
+      "presenter": "Sheikh Muhammad Saiful Islam",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    },
+    {
       "date": "2027-03-08",
+      "presenter": "Si Mi",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    },
+    {
+      "date": "2027-03-15",
       "presenter": "Mengmeng Wang",
       "cancelled": false,
       "note": "",
