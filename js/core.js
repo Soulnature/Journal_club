@@ -230,8 +230,59 @@ export function updateSession(data, date, patch) {
   };
 }
 
-export function pdfPathFor(date) {
-  return `papers/${date}.pdf`;
+/** Unique per upload, so a paper (and its PDF) can move between dates without clobbering another file. */
+export function pdfPathFor(date, presenter = "", nonce = Date.now().toString(36)) {
+  const who = presenter.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+  return `papers/${date}${who ? `-${who}` : ""}-${nonce}.pdf`;
+}
+
+// ---------- reorder / cancel ----------
+
+const assignmentOf = (s) => ({ presenter: s.presenter, note: s.note, paper: { ...s.paper } });
+
+/** Upcoming, non-cancelled sessions: the slots that can be reordered. */
+export function reorderableSlots(sessions, today) {
+  return sortSessions(sessions).filter((s) => s.date >= today && !s.cancelled).map((s) => s.date);
+}
+
+/**
+ * Move assignments (presenter + paper + note) between dates.
+ * The slot at slotDates[i] receives what was at sourceDates[i]. Dates themselves never change.
+ */
+export function applyOrder(data, slotDates, sourceDates) {
+  if (slotDates.length !== sourceDates.length) throw new Error("Order length mismatch");
+  const byDate = new Map(data.sessions.map((s) => [s.date, s]));
+  if (![...slotDates, ...sourceDates].every((d) => byDate.has(d))) throw new Error("Schedule changed — reload and retry");
+  if (new Set(sourceDates).size !== sourceDates.length || [...sourceDates].sort().join() !== [...slotDates].sort().join())
+    throw new Error("Order must be a permutation of the slots");
+  const incoming = new Map(slotDates.map((d, i) => [d, assignmentOf(byDate.get(sourceDates[i]))]));
+  return {
+    ...data,
+    sessions: data.sessions.map((s) => (incoming.has(s.date) ? { ...s, ...incoming.get(s.date) } : s)),
+  };
+}
+
+export function setCancelled(data, date, cancelled) {
+  return { ...data, sessions: data.sessions.map((s) => (s.date === date ? { ...s, cancelled } : s)) };
+}
+
+/**
+ * Cancel `date` and push it and every later (non-cancelled) assignment one slot later.
+ * The final assignment lands on a new session one week after the last scheduled date.
+ */
+export function cancelAndShift(data, date) {
+  const sorted = sortSessions(data.sessions);
+  const slots = sorted.filter((s) => s.date >= date && !s.cancelled);
+  if (!slots.length || slots[0].date !== date) return data;
+  const last = sorted[sorted.length - 1].date;
+  const newDate = nextWeekday(addDays(last, 1), data.settings?.weekday ?? weekdayOf(last));
+  const targets = [...slots.slice(1).map((s) => s.date), newDate];
+  const incoming = new Map(targets.map((d, i) => [d, assignmentOf(slots[i])]));
+  const sessions = sorted.map((s) => {
+    if (s.date === date) return { ...s, cancelled: true, presenter: "", note: s.note, paper: { ...EMPTY_PAPER } };
+    return incoming.has(s.date) ? { ...s, ...incoming.get(s.date) } : s;
+  });
+  return { ...data, sessions: [...sessions, { date: newDate, cancelled: false, ...incoming.get(newDate) }] };
 }
 
 // ---------- iCalendar ----------

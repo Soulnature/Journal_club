@@ -95,3 +95,50 @@ test("buildIcs emits events in UTC, skips cancelled, escapes text", () => {
   assert.ok(ics.includes("LOCATION:Room 1\\, Floor 2"));
   assert.ok(ics.split("\r\n").every((l) => new TextEncoder().encode(l).length <= 75));
 });
+
+import { applyOrder, cancelAndShift, pdfPathFor, reorderableSlots, setCancelled } from "../js/core.js";
+
+const sample = () =>
+  normalizeData({
+    members: M,
+    sessions: generateSessions({ startDate: "2026-11-30", count: 5, members: M }).map((s, i) =>
+      i === 1 ? { ...s, paper: { ...s.paper, title: "B paper", pdf: "papers/x-b-1.pdf" } } : s,
+    ),
+  });
+const who = (d) => d.sessions.map((s) => `${s.date.slice(5)}:${s.cancelled ? "X" : s.presenter}`);
+
+test("applyOrder moves presenter together with paper, keeps dates", () => {
+  const d = sample();
+  const slots = reorderableSlots(d.sessions, "2026-12-01");
+  assert.deepEqual(slots, ["2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"]);
+  const out = applyOrder(d, slots, ["2026-12-14", "2026-12-07", "2026-12-21", "2026-12-28"]);
+  assert.deepEqual(who(out), ["11-30:A", "12-07:C", "12-14:B", "12-21:A", "12-28:B"]);
+  assert.equal(out.sessions[2].paper.title, "B paper");
+  assert.equal(out.sessions[2].paper.pdf, "papers/x-b-1.pdf");
+  assert.equal(out.sessions[1].paper.title, "");
+  assert.throws(() => applyOrder(d, slots, [slots[0], slots[0], slots[2], slots[3]]));
+  assert.throws(() => applyOrder(d, ["2026-12-07"], ["2030-01-01"]));
+});
+
+test("setCancelled toggles a single session", () => {
+  const d = setCancelled(sample(), "2026-12-14", true);
+  assert.deepEqual(who(d), ["11-30:A", "12-07:B", "12-14:X", "12-21:A", "12-28:B"]);
+  assert.equal(setCancelled(d, "2026-12-14", false).sessions[2].presenter, "C");
+});
+
+test("cancelAndShift pushes later presenters back one week", () => {
+  const d = cancelAndShift(sample(), "2026-12-07");
+  assert.deepEqual(who(d), ["11-30:A", "12-07:X", "12-14:B", "12-21:C", "12-28:A", "01-04:B"]);
+  assert.equal(d.sessions[2].paper.title, "B paper");
+  assert.equal(d.sessions[1].paper.title, "");
+  // already-cancelled weeks are skipped as targets
+  const d2 = cancelAndShift(setCancelled(sample(), "2026-12-21", true), "2026-12-14");
+  assert.deepEqual(who(normalizeData(d2)), ["11-30:A", "12-07:B", "12-14:X", "12-21:X", "12-28:C", "01-04:B"]);
+  assert.equal(cancelAndShift(d, "2026-12-07"), d, "no-op on an already-cancelled week");
+});
+
+test("pdfPathFor is unique and passes path validation", () => {
+  const p = pdfPathFor("2026-12-07", "Sheikh Muhammad Saiful Islam", "abc");
+  assert.equal(p, "papers/2026-12-07-sheikh-muhammad-saiful-islam-abc.pdf");
+  assert.equal(safePdfPath(p), p);
+});

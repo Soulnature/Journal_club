@@ -1,6 +1,15 @@
 import { renderAdmin } from "./admin.js";
 import { REPO_OVERRIDE } from "./config.js";
-import { memberNextDates, splitByToday, todayIn, zonedToUtc } from "./core.js";
+import {
+  applyOrder,
+  cancelAndShift,
+  memberNextDates,
+  reorderableSlots,
+  setCancelled,
+  splitByToday,
+  todayIn,
+  zonedToUtc,
+} from "./core.js";
 import { openLoginDialog, openSessionEditor } from "./dialogs.js";
 import { h, openDialog, toast } from "./dom.js";
 import { GitHubClient, describeError, detectRepo } from "./github.js";
@@ -19,6 +28,7 @@ const ctx = {
   today: "",
   adminOpen: false,
   timer: null,
+  reorder: null, // { slots: [date], order: [sourceDate] } while reordering
   save,
 };
 
@@ -48,6 +58,7 @@ function signOut() {
   localStorage.removeItem(TOKEN_KEY);
   ctx.store = null;
   ctx.user = null;
+  ctx.reorder = null;
   render();
 }
 
@@ -100,7 +111,7 @@ function sessionWindow(session) {
 
 function paperBlock(session) {
   const p = session.paper;
-  if (session.cancelled) return h("p", { class: "muted" }, t("cancelled"), session.note && ` · ${session.note}`);
+  if (session.cancelled) return h("p", { class: "tbd" }, t("cancelled"), session.note && ` · ${session.note}`);
   if (!p.title) return h("p", { class: "tbd" }, t("tbd"));
   const meta = [p.authors, [p.journal, p.year].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
   return h(
@@ -126,6 +137,112 @@ function sessionActions(session) {
         icon("edit"),
         p.title ? t("edit") : t("fillIn"),
       ),
+    ctx.user && session.date >= ctx.today && moreMenu(session),
+  );
+}
+
+function moreMenu(session) {
+  const item = (label, onClick, cls = "") =>
+    h("button", { type: "button", class: `menu-item ${cls}`, onClick: (e) => (e.currentTarget.closest("details").open = false, onClick()) }, label);
+  const items = session.cancelled
+    ? [item(t("restoreWeek"), () => ctx.save((d) => setCancelled(d, session.date, false), `Restore ${session.date}`))]
+    : [
+        item(t("skipWeek"), () => ctx.save((d) => setCancelled(d, session.date, true), `Cancel ${session.date}`)),
+        item(
+          t("skipShift"),
+          () => {
+            if (!confirm(t("confirmShift", { date: session.date, who: session.presenter || "TBD" }))) return;
+            ctx.save((d) => cancelAndShift(d, session.date), `Cancel ${session.date} and shift later sessions`);
+          },
+          "warn",
+        ),
+      ];
+  return h(
+    "details",
+    { class: "menu" },
+    h("summary", { class: "btn small ghost icon-only", title: t("more"), "aria-label": t("more") }, "⋯"),
+    h("div", { class: "menu-pop" }, items),
+  );
+}
+
+// ---------- reorder mode ----------
+
+function startReorder() {
+  const slots = reorderableSlots(ctx.data.sessions, ctx.today);
+  ctx.reorder = { slots, order: [...slots] };
+  render();
+}
+
+function moveItem(from, to) {
+  const order = [...ctx.reorder.order];
+  if (to < 0 || to >= order.length || from === to) return;
+  const [x] = order.splice(from, 1);
+  order.splice(to, 0, x);
+  ctx.reorder = { ...ctx.reorder, order };
+  render();
+}
+
+async function saveReorder() {
+  const { slots, order } = ctx.reorder;
+  const ok = await ctx.save((d) => applyOrder(d, slots, order), "Reorder presenters");
+  if (ok) {
+    ctx.reorder = null;
+    render();
+  }
+}
+
+function reorderPanel() {
+  const byDate = new Map(ctx.data.sessions.map((s) => [s.date, s]));
+  const { slots, order } = ctx.reorder;
+  let dragFrom = -1;
+  const rows = slots.map((slot, i) => {
+    const src = byDate.get(order[i]);
+    const changed = order[i] !== slot;
+    const row = h(
+      "li",
+      {
+        class: `reorder-row${changed ? " changed" : ""}`,
+        draggable: "true",
+        onDragstart: (e) => {
+          dragFrom = i;
+          e.dataTransfer.effectAllowed = "move";
+          e.currentTarget.classList.add("dragging");
+        },
+        onDragend: (e) => e.currentTarget.classList.remove("dragging"),
+        onDragover: (e) => {
+          e.preventDefault();
+          e.currentTarget.classList.add("over");
+        },
+        onDragleave: (e) => e.currentTarget.classList.remove("over"),
+        onDrop: (e) => {
+          e.preventDefault();
+          moveItem(dragFrom, i);
+        },
+      },
+      h("span", { class: "grip", "aria-hidden": "true" }, "⠿"),
+      h("span", { class: "slot mono" }, formatLongDate(slot)),
+      avatar(src.presenter, "sm"),
+      h("div", { class: "reorder-main" }, h("strong", {}, src.presenter || "TBD"), h("span", { class: "muted" }, src.paper.title || t("tbd"))),
+      h(
+        "span",
+        { class: "arrows" },
+        h("button", { type: "button", class: "btn small ghost icon-only", title: t("moveUp"), disabled: i === 0, onClick: () => moveItem(i, i - 1) }, "↑"),
+        h("button", { type: "button", class: "btn small ghost icon-only", title: t("moveDown"), disabled: i === slots.length - 1, onClick: () => moveItem(i, i + 1) }, "↓"),
+      ),
+    );
+    return row;
+  });
+  return h(
+    "div",
+    { class: "reorder" },
+    h("p", { class: "muted" }, t("reorderHint")),
+    h("ol", { class: "reorder-list" }, rows),
+    h(
+      "div",
+      { class: "actions" },
+      h("button", { class: "btn ghost", type: "button", onClick: () => ((ctx.reorder = null), render()) }, t("cancel")),
+      h("button", { class: "btn primary", type: "button", onClick: saveReorder }, t("saveOrder")),
+    ),
   );
 }
 
@@ -141,8 +258,8 @@ function sessionRow(session) {
       h(
         "div",
         { class: "session-head" },
-        avatar(session.presenter, "sm"),
-        h("span", { class: "presenter" }, session.presenter || "TBD"),
+        session.presenter && avatar(session.presenter, "sm"),
+        h("span", { class: `presenter${session.cancelled && session.presenter ? " struck" : ""}` }, session.presenter || (session.cancelled ? t("noMeeting") : "TBD")),
         h("span", { class: "when mono" }, formatLongDate(session.date)),
         !session.cancelled && session.note && h("span", { class: "note" }, session.note),
       ),
@@ -325,12 +442,20 @@ function render() {
       next && hero(next),
       stats(upcoming),
       ctx.user && !ctx.data.members.length && h("p", { class: "error" }, t("emptyMembers")),
-      rest.length > 0 &&
+      (rest.length > 0 || ctx.reorder) &&
         h(
           "section",
           {},
-          h("h2", { class: "section-title" }, h("span", { class: "mono" }, "01"), t("upcoming")),
-          h("div", { class: "timeline" }, rest.map(sessionRow)),
+          h(
+            "h2",
+            { class: "section-title" },
+            h("span", { class: "mono" }, "01"),
+            t("upcoming"),
+            ctx.user &&
+              !ctx.reorder &&
+              h("button", { class: "btn small ghost title-btn", type: "button", onClick: startReorder }, "⇅ ", t("reorder")),
+          ),
+          ctx.reorder ? reorderPanel() : h("div", { class: "timeline" }, rest.map(sessionRow)),
         ),
       membersGrid(),
       past.length > 0 &&

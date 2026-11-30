@@ -131,8 +131,9 @@ export function openSessionEditor(ctx, session) {
       if (file) {
         toast(t("saving"), "info", 0);
         const sha = await ctx.store.uploadPdf(file);
-        const path = pdfPathFor(session.date);
+        const path = pdfPathFor(session.date, patch.presenter);
         extra.files.push({ path, sha });
+        if (p.pdf && p.pdf !== path) extra.deletes.push(p.pdf);
         patch.paper.pdf = path;
         patch.paper.pdfVersion = Date.now().toString(36);
       } else if (inputs.removePdf.checked && p.pdf) {

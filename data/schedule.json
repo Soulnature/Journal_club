@@ -82,8 +82,8 @@
     {
       "date": "2026-12-28",
       "presenter": "Mengmeng Wang",
-      "cancelled": false,
-      "note": "",
+      "cancelled": true,
+      "note": "Winter break",
       "paper": {
         "title": "",
         "authors": "",
