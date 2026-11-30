@@ -76,7 +76,7 @@ export function openSessionEditor(ctx, session) {
   const pdfBlock = h(
     "div",
     { class: "pdf-block" },
-    p.pdf && h("a", { href: `${p.pdf}?v=${p.pdfVersion}`, target: "_blank", rel: "noopener" }, "📄 PDF"),
+    p.pdf && h("a", { href: `${p.pdf}?v=${p.pdfVersion}`, target: "_blank", rel: "noopener" }, "View current PDF →"),
     field(p.pdf ? t("replacePdf") : t("uploadPdf"), inputs.pdf, `≤ ${MAX_PDF_MB} MB`),
     p.pdf && h("label", { class: "check" }, inputs.removePdf, t("removePdf")),
   );

@@ -1,10 +1,11 @@
 import { renderAdmin } from "./admin.js";
 import { REPO_OVERRIDE } from "./config.js";
-import { memberNextDates, splitByToday, todayIn } from "./core.js";
+import { memberNextDates, splitByToday, todayIn, zonedToUtc } from "./core.js";
 import { openLoginDialog, openSessionEditor } from "./dialogs.js";
 import { h, openDialog, toast } from "./dom.js";
 import { GitHubClient, describeError, detectRepo } from "./github.js";
-import { formatLongDate, getLang, setLang, t } from "./i18n.js";
+import { icon } from "./icons.js";
+import { formatLongDate, t } from "./i18n.js";
 import { ICS_PATH, RepoStore, loadPublic } from "./store.js";
 
 const TOKEN_KEY = "jc_token";
@@ -17,6 +18,7 @@ const ctx = {
   repo: REPO_OVERRIDE.owner && REPO_OVERRIDE.repo ? { ...REPO_OVERRIDE } : detectRepo(),
   today: "",
   adminOpen: false,
+  timer: null,
   save,
 };
 
@@ -65,18 +67,41 @@ async function save(fn, message, extra) {
 
 // ---------- rendering ----------
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const pad = (n) => String(n).padStart(2, "0");
+
+function hue(name) {
+  let x = 0;
+  for (const ch of name) x = (x * 31 + ch.codePointAt(0)) % 360;
+  return x;
+}
+
+function initials(name) {
+  const parts = name.replace(/[,]/g, " ").split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] || "?") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+}
+
+function avatar(name, size = "") {
+  return h("span", { class: `avatar ${size}`, style: `--h:${hue(name || "?")}` }, initials(name || "?"));
+}
+
 function dateBadge(date) {
   const [, m, d] = date.split("-").map(Number);
-  const month = new Intl.DateTimeFormat(getLang() === "zh" ? "zh-CN" : "en-US", { month: "short", timeZone: "UTC" }).format(
-    new Date(Date.UTC(2000, m - 1, 1)),
-  );
-  return h("div", { class: "badge" }, h("span", { class: "badge-month" }, month), h("span", { class: "badge-day" }, d));
+  return h("div", { class: "badge" }, h("span", { class: "badge-month" }, MONTHS[m - 1]), h("span", { class: "badge-day" }, pad(d)));
+}
+
+function sessionWindow(session) {
+  const s = ctx.data.settings;
+  return {
+    start: zonedToUtc(session.date, s.startTime, s.timezone).getTime(),
+    end: zonedToUtc(session.date, s.endTime, s.timezone).getTime(),
+  };
 }
 
 function paperBlock(session) {
   const p = session.paper;
   if (session.cancelled) return h("p", { class: "muted" }, t("cancelled"), session.note && ` · ${session.note}`);
-  if (!p.title) return h("p", { class: "muted tbd" }, t("tbd"));
+  if (!p.title) return h("p", { class: "tbd" }, t("tbd"));
   const meta = [p.authors, [p.journal, p.year].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
   return h(
     "div",
@@ -92,21 +117,23 @@ function sessionActions(session) {
   return h(
     "div",
     { class: "session-actions" },
-    p.pdf && h("a", { class: "btn small", href: `${p.pdf}?v=${p.pdfVersion}`, target: "_blank", rel: "noopener" }, "📄 PDF"),
-    p.url && h("a", { class: "btn small ghost", href: p.url, target: "_blank", rel: "noopener" }, `${t("link")} ↗`),
+    p.pdf && h("a", { class: "btn small primary", href: `${p.pdf}?v=${p.pdfVersion}`, target: "_blank", rel: "noopener" }, icon("pdf"), "PDF"),
+    p.url && h("a", { class: "btn small ghost", href: p.url, target: "_blank", rel: "noopener" }, icon("link"), t("link")),
     ctx.user &&
       h(
         "button",
         { class: "btn small ghost", type: "button", onClick: () => openSessionEditor(ctx, session) },
+        icon("edit"),
         p.title ? t("edit") : t("fillIn"),
       ),
   );
 }
 
-function sessionRow(session, { highlight = false } = {}) {
+function sessionRow(session) {
   return h(
     "article",
-    { class: `session${session.cancelled ? " cancelled" : ""}${highlight ? " highlight" : ""}` },
+    { class: `session${session.cancelled ? " cancelled" : ""}` },
+    h("span", { class: "node", "aria-hidden": "true" }),
     dateBadge(session.date),
     h(
       "div",
@@ -114,8 +141,9 @@ function sessionRow(session, { highlight = false } = {}) {
       h(
         "div",
         { class: "session-head" },
+        avatar(session.presenter, "sm"),
         h("span", { class: "presenter" }, session.presenter || "TBD"),
-        h("span", { class: "when" }, formatLongDate(session.date)),
+        h("span", { class: "when mono" }, formatLongDate(session.date)),
         !session.cancelled && session.note && h("span", { class: "note" }, session.note),
       ),
       paperBlock(session),
@@ -124,47 +152,119 @@ function sessionRow(session, { highlight = false } = {}) {
   );
 }
 
+function countdownText(start, end, now = Date.now()) {
+  if (now >= start && now < end) return { live: true, text: t("liveNow") };
+  let ms = Math.max(0, start - now);
+  const d = Math.floor(ms / 86400000);
+  ms -= d * 86400000;
+  const hh = Math.floor(ms / 3600000);
+  ms -= hh * 3600000;
+  const mm = Math.floor(ms / 60000);
+  const ss = Math.floor((ms - mm * 60000) / 1000);
+  return { live: false, text: `${d}d ${pad(hh)}h ${pad(mm)}m ${pad(ss)}s` };
+}
+
+function hero(next) {
+  const s = ctx.data.settings;
+  const { start, end } = sessionWindow(next);
+  const label = h("span", { class: "count-label mono" });
+  const value = h("span", { class: "count-value mono" });
+  const tick = () => {
+    const c = countdownText(start, end);
+    label.textContent = c.live ? "● REC" : t("startsIn");
+    value.textContent = c.text;
+    value.classList.toggle("live", c.live);
+  };
+  tick();
+  clearInterval(ctx.timer);
+  ctx.timer = setInterval(tick, 1000);
+  const p = next.paper;
+  return h(
+    "section",
+    { class: "hero" },
+    h("div", { class: "hero-top" }, h("span", { class: "eyebrow mono" }, `// ${t("nextSession")}`), h("div", { class: "countdown" }, label, value)),
+    h(
+      "div",
+      { class: "hero-body" },
+      h(
+        "div",
+        { class: "hero-date" },
+        h("span", { class: "mono hero-month" }, MONTHS[Number(next.date.slice(5, 7)) - 1]),
+        h("span", { class: "hero-day" }, pad(Number(next.date.slice(8)))),
+        h("span", { class: "mono hero-time" }, `${s.startTime}–${s.endTime}`),
+      ),
+      h(
+        "div",
+        { class: "hero-main" },
+        h("div", { class: "hero-presenter" }, avatar(next.presenter, "lg"), h("div", {}, h("span", { class: "mono muted small-caps" }, t("presenter")), h("strong", {}, next.presenter || "TBD"))),
+        p.title
+          ? h("h3", { class: "hero-title" }, p.url ? h("a", { href: p.url, target: "_blank", rel: "noopener" }, p.title) : p.title)
+          : h("h3", { class: "hero-title tbd" }, t("tbd")),
+        p.title && h("p", { class: "paper-meta" }, [p.authors, [p.journal, p.year].filter(Boolean).join(" ")].filter(Boolean).join(" · ")),
+        p.abstract && h("details", { class: "abstract" }, h("summary", {}, t("abstract")), h("p", {}, p.abstract)),
+        sessionActions(next),
+      ),
+    ),
+  );
+}
+
+function stats(upcoming) {
+  const active = upcoming.filter((s) => !s.cancelled);
+  const items = [
+    [t("statSessions"), active.length],
+    [t("statPresenters"), ctx.data.members.length],
+    [t("statPapers"), ctx.data.sessions.filter((s) => s.paper.title).length],
+    [t("statPdfs"), ctx.data.sessions.filter((s) => s.paper.pdf).length],
+  ];
+  return h("section", { class: "stats" }, items.map(([k, v]) => h("div", { class: "stat" }, h("span", { class: "stat-value mono" }, pad(v)), h("span", { class: "stat-label" }, k))));
+}
+
 function header() {
   const s = ctx.data.settings;
-  const when = `${t("weekdays")[s.weekday]} ${s.startTime}–${s.endTime}`;
   return h(
     "header",
     { class: "top" },
     h(
       "div",
       { class: "brand" },
-      h("h1", {}, s.title),
-      h("p", { class: "sub" }, when, s.location && ` · ${s.location}`),
+      h("span", { class: "logo mono" }, "JC"),
+      h(
+        "div",
+        {},
+        h("h1", {}, s.title),
+        h(
+          "p",
+          { class: "sub mono" },
+          h("span", { class: "pulse" }),
+          `${t("weekdays")[s.weekday]}s · ${s.startTime}–${s.endTime}`,
+          s.location && ` · ${s.location}`,
+        ),
+      ),
     ),
     h(
-      "div",
+      "nav",
       { class: "top-actions" },
-      h(
-        "button",
-        { class: "btn ghost small", type: "button", onClick: () => (setLang(getLang() === "zh" ? "en" : "zh"), render()) },
-        getLang() === "zh" ? "EN" : "中文",
-      ),
-      h("button", { class: "btn ghost small", type: "button", onClick: showSubscribe }, `📅 ${t("subscribe")}`),
+      h("button", { class: "btn ghost small", type: "button", onClick: showSubscribe }, icon("calendar"), t("subscribe")),
       ctx.user
         ? h(
             "span",
             { class: "user" },
-            h("img", { src: ctx.user.avatar_url, alt: "", width: 24, height: 24 }),
-            ctx.user.login,
-            h("button", { class: "btn ghost small", type: "button", onClick: signOut }, t("logout")),
+            h("img", { src: ctx.user.avatar_url, alt: "", width: 26, height: 26 }),
+            h("span", { class: "mono" }, ctx.user.login),
+            h("button", { class: "btn ghost small icon-only", type: "button", title: t("logout"), onClick: signOut }, icon("logout")),
           )
-        : h("button", { class: "btn primary small", type: "button", onClick: () => openLoginDialog(signIn) }, t("login")),
+        : h("button", { class: "btn primary small", type: "button", onClick: () => openLoginDialog(signIn) }, icon("github"), t("login")),
     ),
   );
 }
 
 function showSubscribe() {
   const url = new URL(ICS_PATH, siteUrl()).href;
-  const input = h("input", { value: url, readonly: true, onFocus: (e) => e.target.select() });
+  const input = h("input", { value: url, readonly: true, class: "mono", onFocus: (e) => e.target.select() });
   const copy = h(
     "button",
     {
-      class: "btn small",
+      class: "btn small primary",
       type: "button",
       onClick: async () => {
         await navigator.clipboard.writeText(url);
@@ -180,23 +280,28 @@ function showSubscribe() {
       { class: "dlg-body" },
       h("p", {}, t("subscribeHint")),
       h("div", { class: "copy-row" }, input, copy),
-      h("p", {}, h("a", { href: url, download: "journal-club.ics" }, `⬇ ${t("downloadIcs")} (.ics)`)),
+      h("p", {}, h("a", { href: url, download: "journal-club.ics" }, `${t("downloadIcs")} (.ics) →`)),
     ),
   );
 }
 
-function membersStrip() {
+function membersGrid() {
   const next = memberNextDates(ctx.data, ctx.today);
   if (!next.size) return null;
   return h(
     "section",
-    { class: "members" },
-    h("h2", {}, t("members")),
+    {},
+    h("h2", { class: "section-title" }, h("span", { class: "mono" }, "02"), t("members")),
     h(
       "ul",
-      { class: "chips" },
+      { class: "people" },
       [...next].map(([name, date]) =>
-        h("li", { class: "chip" }, h("strong", {}, name), h("span", {}, date ? formatLongDate(date) : t("noNext"))),
+        h(
+          "li",
+          { class: "person" },
+          avatar(name),
+          h("div", {}, h("strong", {}, name), h("span", { class: "mono muted" }, date ? formatLongDate(date) : t("noNext"))),
+        ),
       ),
     ),
   );
@@ -206,41 +311,49 @@ function render() {
   if (!ctx.data) return;
   ctx.today = todayIn(ctx.data.settings.timezone);
   document.title = ctx.data.settings.title;
+  const now = Date.now();
   const { upcoming, past } = splitByToday(ctx.data.sessions, ctx.today);
-  const nextIdx = upcoming.findIndex((s) => !s.cancelled);
-  const next = upcoming[nextIdx];
-  const rest = upcoming.filter((_, i) => i !== nextIdx);
+  const next = upcoming.find((s) => !s.cancelled && sessionWindow(s).end > now);
+  const rest = upcoming.filter((s) => s !== next);
+  if (!next) clearInterval(ctx.timer);
 
   root.replaceChildren(
     header(),
     h(
       "main",
       {},
-      next && h("section", { class: "next" }, h("h2", {}, t("nextSession")), sessionRow(next, { highlight: true })),
+      next && hero(next),
+      stats(upcoming),
       ctx.user && !ctx.data.members.length && h("p", { class: "error" }, t("emptyMembers")),
-      rest.length > 0 && h("section", {}, h("h2", {}, t("upcoming")), h("div", { class: "list" }, rest.map((s) => sessionRow(s)))),
-      membersStrip(),
+      rest.length > 0 &&
+        h(
+          "section",
+          {},
+          h("h2", { class: "section-title" }, h("span", { class: "mono" }, "01"), t("upcoming")),
+          h("div", { class: "timeline" }, rest.map(sessionRow)),
+        ),
+      membersGrid(),
       past.length > 0 &&
         h(
           "details",
-          { class: "past" },
-          h("summary", {}, `${t("past")} (${past.length})`),
-          h("div", { class: "list" }, past.map((s) => sessionRow(s))),
+          { class: "fold" },
+          h("summary", {}, h("span", { class: "mono" }, "03"), `${t("past")}`, h("span", { class: "count mono" }, past.length)),
+          h("div", { class: "timeline" }, past.map(sessionRow)),
         ),
       ctx.user && renderAdmin(ctx),
     ),
     h(
       "footer",
       {},
+      h("span", { class: "mono" }, `${ctx.data.settings.timezone} · built on GitHub Pages`),
       ctx.repo &&
-        h("a", { href: `https://github.com/${ctx.repo.owner}/${ctx.repo.repo}`, target: "_blank", rel: "noopener" }, "GitHub"),
+        h("a", { href: `https://github.com/${ctx.repo.owner}/${ctx.repo.repo}`, target: "_blank", rel: "noopener" }, icon("github"), "Source"),
     ),
   );
 }
 
 async function init() {
-  setLang(getLang());
-  root.replaceChildren(h("p", { class: "loading" }, t("loading")));
+  root.replaceChildren(h("p", { class: "loading mono" }, t("loading")));
   const token = localStorage.getItem(TOKEN_KEY);
   if (token && ctx.repo) {
     try {

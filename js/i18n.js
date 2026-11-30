@@ -74,103 +74,25 @@ const STRINGS = {
     emptyMembers: "Add presenters first (Manage → Presenters).",
     yourTurn: "Next up",
     downloadIcs: "Add to calendar",
-  },
-  zh: {
-    weekdays: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"],
-    every: "每",
-    nextSession: "下一次",
-    upcoming: "接下来的安排",
-    past: "往期",
-    members: "汇报人",
-    noNext: "尚未排期",
-    presenter: "汇报人",
-    date: "日期",
-    paper: "论文",
-    tbd: "尚未填写论文",
-    cancelled: "本周取消",
-    pdf: "PDF",
-    link: "链接",
-    abstract: "摘要 / 备注",
-    edit: "编辑",
-    fillIn: "填写我的论文",
-    login: "登录以编辑",
-    logout: "退出",
-    signedInAs: "已登录",
-    subscribe: "订阅日历",
-    subscribeHint: "把这个网址加到 Google 日历 / Outlook 的“通过网址添加日历”：",
-    copied: "已复制",
-    loading: "加载中…",
-    saving: "保存中…",
-    saved: "已保存，公开页面约 1 分钟后更新。",
-    save: "保存",
-    cancel: "取消",
-    close: "关闭",
-    del: "删除",
-    title: "标题",
-    authors: "作者",
-    journal: "期刊",
-    year: "年份",
-    url: "DOI / 链接",
-    uploadPdf: "上传 PDF",
-    replacePdf: "替换 PDF",
-    removePdf: "删除 PDF",
-    pdfTooBig: "PDF 需小于 {mb} MB",
-    pdfOnly: "请选择 PDF 文件",
-    markCancelled: "本周不开会（假期等）",
-    note: "备注",
-    confirmDelete: "确定删除 {date} 这一期？",
-    admin: "管理",
-    settings: "基本设置",
-    clubTitle: "名称",
-    location: "地点 / Zoom",
-    time: "时间",
-    timezone: "时区",
-    membersHint: "每行一个人，按轮流顺序",
-    generate: "自动排表",
-    generateHint: "在已有安排之后继续轮流往后排。",
-    startFrom: "起始日期",
-    weeks: "生成期数",
-    skip: "跳过的日期（YYYY-MM-DD，逗号分隔）",
-    addOne: "单独加一期",
-    add: "添加",
-    generated: "已添加 {n} 期",
-    dateExists: "这一天已经有安排了",
-    loginTitle: "用 GitHub token 登录",
-    loginSteps:
-      "1) 请管理员把你的 GitHub 账号加为仓库协作者（Collaborator），并接受邀请。\n2) 在 GitHub 创建一个 classic token，勾选 “public_repo” 权限。\n3) 粘贴到下方。token 只保存在本浏览器里。",
-    createToken: "去 GitHub 创建 token",
-    token: "Token",
-    signIn: "登录",
-    readOnly: "这个 token 没有 {repo} 的写权限，请让管理员把你加为协作者。",
-    noRepo: "未配置仓库。如果不是在 *.github.io 上访问，请在 js/config.js 里填写 owner/repo。",
-    errTokenInvalid: "Token 无效或已过期。",
-    errForbidden: "没有权限",
-    errNotFound: "找不到仓库，或 token 无权访问。",
-    errConflict: "有人同时在编辑，请重试。",
-    emptyMembers: "请先添加汇报人（管理 → 汇报人）。",
-    yourTurn: "下一位",
-    downloadIcs: "加入日历",
+    liveNow: "Live now",
+    startsIn: "Starts in",
+    statSessions: "Upcoming sessions",
+    statPresenters: "Presenters",
+    statPapers: "Papers posted",
+    statPdfs: "PDFs",
+    timeline: "Timeline",
+    tagline: "Weekly paper discussion",
   },
 };
 
-let lang = localStorage.getItem("jc_lang") || (navigator.language.startsWith("zh") ? "zh" : "en");
-
-export const getLang = () => lang;
-
-export function setLang(l) {
-  lang = l;
-  localStorage.setItem("jc_lang", l);
-  document.documentElement.lang = l === "zh" ? "zh-CN" : "en";
-}
-
 export function t(key, vars = {}) {
-  const v = STRINGS[lang][key] ?? STRINGS.en[key] ?? key;
+  const v = STRINGS.en[key] ?? key;
   return typeof v === "string" ? v.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "") : v;
 }
 
 export function formatLongDate(dateStr) {
   const [y, m, d] = dateStr.split("-").map(Number);
-  return new Intl.DateTimeFormat(lang === "zh" ? "zh-CN" : "en-US", {
+  return new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC",
     weekday: "short",
     year: "numeric",
