@@ -16,7 +16,7 @@
 
 ### 1. 在 GitHub 新建仓库
 打开 https://github.com/new
-- Repository name：`journal-club`
+- Repository name：`Journal_club`
 - 选 **Public**（免费的 GitHub Pages 需要公开仓库）
 - 不要勾选 “Add a README”
 - 点 **Create repository**
@@ -29,7 +29,7 @@ cd ~/Documents/journal-club
 git init -b main
 git add .
 git commit -m "feat: journal club site"
-git remote add origin https://github.com/你的用户名/journal-club.git
+git remote add origin git@github.com:Soulnature/Journal_club.git
 git push -u origin main
 ```
 
@@ -38,7 +38,7 @@ git push -u origin main
 - Source：**Deploy from a branch**
 - Branch：**main**，文件夹 **/ (root)** → **Save**
 
-约 1 分钟后网站上线：`https://你的用户名.github.io/journal-club/`
+约 1 分钟后网站上线：`https://soulnature.github.io/Journal_club/`
 
 ### 4. 邀请组员
 仓库 → **Settings** → **Collaborators** → **Add people**，输入每个人的 GitHub 用户名。对方会收到邮件，需要点接受。
