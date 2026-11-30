@@ -1,0 +1,299 @@
+// Pure logic (no DOM, no network) — unit tested in tests/core.test.mjs
+
+const DAY_MS = 86400000;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export const DEFAULT_SETTINGS = Object.freeze({
+  title: "Journal Club",
+  weekday: 1, // Monday
+  startTime: "13:00",
+  endTime: "14:00",
+  timezone: "America/New_York",
+  location: "",
+});
+
+export const EMPTY_PAPER = Object.freeze({
+  title: "",
+  authors: "",
+  journal: "",
+  year: "",
+  url: "",
+  abstract: "",
+  pdf: "",
+  pdfVersion: "",
+});
+
+// ---------- dates ----------
+
+export function parseDate(s) {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+export function formatDate(dt) {
+  return dt.toISOString().slice(0, 10);
+}
+
+export function isValidDate(s) {
+  return typeof s === "string" && DATE_RE.test(s) && formatDate(parseDate(s)) === s;
+}
+
+export function isValidTime(s) {
+  return typeof s === "string" && TIME_RE.test(s);
+}
+
+export function addDays(s, n) {
+  return formatDate(new Date(parseDate(s).getTime() + n * DAY_MS));
+}
+
+export function weekdayOf(s) {
+  return parseDate(s).getUTCDay();
+}
+
+/** First date >= s (or > s when inclusive=false) falling on `weekday`. */
+export function nextWeekday(s, weekday, inclusive = true) {
+  let diff = (weekday - weekdayOf(s) + 7) % 7;
+  if (diff === 0 && !inclusive) diff = 7;
+  return addDays(s, diff);
+}
+
+/** Today's date (YYYY-MM-DD) in the given IANA timezone. */
+export function todayIn(tz, now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+function tzOffsetMs(ts, tz) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(new Date(ts));
+  const get = (type) => Number(parts.find((p) => p.type === type).value);
+  const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+  return asUtc - Math.floor(ts / 1000) * 1000;
+}
+
+/** Convert a wall-clock date+time in `tz` to a UTC Date (DST aware). */
+export function zonedToUtc(dateStr, timeStr, tz) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const [hh, mm] = timeStr.split(":").map(Number);
+  const guess = Date.UTC(y, m - 1, d, hh, mm);
+  const off1 = tzOffsetMs(guess, tz);
+  let utc = guess - off1;
+  const off2 = tzOffsetMs(utc, tz);
+  if (off2 !== off1) utc = guess - off2;
+  return new Date(utc);
+}
+
+// ---------- data validation ----------
+
+const str = (v, max = 5000) => (typeof v === "string" ? v.slice(0, max) : "");
+
+export function safeUrl(u) {
+  if (typeof u !== "string" || !u.trim()) return "";
+  try {
+    const url = new URL(u.trim());
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+export function safePdfPath(p) {
+  return typeof p === "string" && /^papers\/[A-Za-z0-9._-]+\.pdf$/.test(p) ? p : "";
+}
+
+function normalizePaper(p) {
+  const src = p && typeof p === "object" ? p : {};
+  return {
+    title: str(src.title, 500),
+    authors: str(src.authors, 1000),
+    journal: str(src.journal, 300),
+    year: str(src.year, 10),
+    url: safeUrl(src.url),
+    abstract: str(src.abstract, 5000),
+    pdf: safePdfPath(src.pdf),
+    pdfVersion: str(src.pdfVersion, 40),
+  };
+}
+
+function normalizeSession(s) {
+  return {
+    date: s.date,
+    presenter: str(s.presenter, 200),
+    cancelled: Boolean(s.cancelled),
+    note: str(s.note, 500),
+    paper: normalizePaper(s.paper),
+  };
+}
+
+/** Never trust file contents: coerce raw JSON into a well-formed data object. */
+export function normalizeData(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const rs = src.settings && typeof src.settings === "object" ? src.settings : {};
+  const settings = {
+    title: str(rs.title, 200) || DEFAULT_SETTINGS.title,
+    weekday: Number.isInteger(rs.weekday) && rs.weekday >= 0 && rs.weekday <= 6 ? rs.weekday : DEFAULT_SETTINGS.weekday,
+    startTime: isValidTime(rs.startTime) ? rs.startTime : DEFAULT_SETTINGS.startTime,
+    endTime: isValidTime(rs.endTime) ? rs.endTime : DEFAULT_SETTINGS.endTime,
+    timezone: str(rs.timezone, 100) || DEFAULT_SETTINGS.timezone,
+    location: str(rs.location, 300),
+  };
+  const members = Array.isArray(src.members)
+    ? [...new Set(src.members.map((m) => str(m, 200).trim()).filter(Boolean))]
+    : [];
+  const seen = new Set();
+  const sessions = (Array.isArray(src.sessions) ? src.sessions : [])
+    .filter((s) => s && isValidDate(s.date) && !seen.has(s.date) && seen.add(s.date))
+    .map(normalizeSession);
+  return { settings, members, sessions: sortSessions(sessions) };
+}
+
+// ---------- schedule ----------
+
+export function sortSessions(sessions) {
+  return [...sessions].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function emptySession(date, presenter = "") {
+  return { date, presenter, cancelled: false, note: "", paper: { ...EMPTY_PAPER } };
+}
+
+/** Index in `members` of whoever should present next (after the last scheduled presenter). */
+export function nextRotationIndex(sessions, members) {
+  if (!members.length) return 0;
+  const sorted = sortSessions(sessions).filter((s) => !s.cancelled);
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const idx = members.indexOf(sorted[i].presenter);
+    if (idx >= 0) return (idx + 1) % members.length;
+  }
+  return 0;
+}
+
+/**
+ * Generate `count` new sessions on `weekday` from `startDate`, rotating through members.
+ * Dates already taken or listed in skipDates are skipped (not counted).
+ */
+export function generateSessions({ startDate, count, members, weekday = 1, skipDates = [], existingDates = [], startIndex = 0 }) {
+  if (!isValidDate(startDate)) throw new Error("Invalid start date");
+  if (!members.length) throw new Error("No members");
+  const blocked = new Set([...skipDates, ...existingDates]);
+  const out = [];
+  let date = nextWeekday(startDate, weekday);
+  let idx = startIndex % members.length;
+  let guard = 0;
+  while (out.length < count && guard++ < 1000) {
+    if (!blocked.has(date)) {
+      out.push(emptySession(date, members[idx]));
+      idx = (idx + 1) % members.length;
+    }
+    date = addDays(date, 7);
+  }
+  return out;
+}
+
+export function splitByToday(sessions, today) {
+  const sorted = sortSessions(sessions);
+  return {
+    upcoming: sorted.filter((s) => s.date >= today),
+    past: sorted.filter((s) => s.date < today).reverse(),
+  };
+}
+
+/** Map member -> their next non-cancelled session date (>= today), or "" */
+export function memberNextDates(data, today) {
+  const result = new Map(data.members.map((m) => [m, ""]));
+  for (const s of sortSessions(data.sessions)) {
+    if (s.cancelled || s.date < today || !result.has(s.presenter)) continue;
+    if (!result.get(s.presenter)) result.set(s.presenter, s.date);
+  }
+  return result;
+}
+
+export function updateSession(data, date, patch) {
+  return {
+    ...data,
+    sessions: data.sessions.map((s) =>
+      s.date === date ? { ...s, ...patch, paper: { ...s.paper, ...(patch.paper || {}) } } : s,
+    ),
+  };
+}
+
+export function pdfPathFor(date) {
+  return `papers/${date}.pdf`;
+}
+
+// ---------- iCalendar ----------
+
+function icsEscape(s) {
+  return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+}
+
+function icsFold(line) {
+  const chars = [...line];
+  const out = [];
+  let cur = "";
+  let bytes = 0;
+  for (const ch of chars) {
+    const b = new TextEncoder().encode(ch).length;
+    if (bytes + b > 73) {
+      out.push(cur);
+      cur = " ";
+      bytes = 1;
+    }
+    cur += ch;
+    bytes += b;
+  }
+  out.push(cur);
+  return out.join("\r\n");
+}
+
+const icsStamp = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+
+export function buildIcs(data, siteUrl = "", now = new Date()) {
+  const { settings } = data;
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//journal-club//schedule//EN",
+    "CALSCALE:GREGORIAN",
+    `X-WR-CALNAME:${icsEscape(settings.title)}`,
+  ];
+  for (const s of data.sessions) {
+    if (s.cancelled) continue;
+    const start = zonedToUtc(s.date, settings.startTime, settings.timezone);
+    const end = zonedToUtc(s.date, settings.endTime, settings.timezone);
+    const p = s.paper;
+    const desc = [
+      p.title && `Paper: ${p.title}`,
+      p.authors && `Authors: ${p.authors}`,
+      p.journal && `${p.journal}${p.year ? ` (${p.year})` : ""}`,
+      p.url && p.url,
+      siteUrl && `Schedule: ${siteUrl}`,
+    ].filter(Boolean).join("\n");
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:jc-${s.date}@journal-club`,
+      `DTSTAMP:${icsStamp(now)}`,
+      `DTSTART:${icsStamp(start)}`,
+      `DTEND:${icsStamp(end)}`,
+      `SUMMARY:${icsEscape(`${settings.title}: ${s.presenter || "TBD"}${p.title ? ` — ${p.title}` : ""}`)}`,
+    );
+    if (desc) lines.push(`DESCRIPTION:${icsEscape(desc)}`);
+    if (settings.location) lines.push(`LOCATION:${icsEscape(settings.location)}`);
+    lines.push("END:VEVENT");
+  }
+  lines.push("END:VCALENDAR");
+  return lines.map(icsFold).join("\r\n") + "\r\n";
+}

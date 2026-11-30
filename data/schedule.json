@@ -1,0 +1,179 @@
+{
+  "settings": {
+    "title": "Journal Club",
+    "weekday": 1,
+    "startTime": "13:00",
+    "endTime": "14:00",
+    "timezone": "America/New_York",
+    "location": ""
+  },
+  "members": [
+    "Xingzhong Zhao",
+    "Ziqian Xie",
+    "Sheikh Muhammad Saiful Islam",
+    "Si Mi",
+    "Mengmeng Wang"
+  ],
+  "sessions": [
+    {
+      "date": "2026-11-30",
+      "presenter": "Xingzhong Zhao",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    },
+    {
+      "date": "2026-12-07",
+      "presenter": "Ziqian Xie",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    },
+    {
+      "date": "2026-12-14",
+      "presenter": "Sheikh Muhammad Saiful Islam",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    },
+    {
+      "date": "2026-12-21",
+      "presenter": "Si Mi",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    },
+    {
+      "date": "2026-12-28",
+      "presenter": "Mengmeng Wang",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    },
+    {
+      "date": "2027-01-04",
+      "presenter": "Xingzhong Zhao",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    },
+    {
+      "date": "2027-01-11",
+      "presenter": "Ziqian Xie",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    },
+    {
+      "date": "2027-01-18",
+      "presenter": "Sheikh Muhammad Saiful Islam",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    },
+    {
+      "date": "2027-01-25",
+      "presenter": "Si Mi",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    },
+    {
+      "date": "2027-02-01",
+      "presenter": "Mengmeng Wang",
+      "cancelled": false,
+      "note": "",
+      "paper": {
+        "title": "",
+        "authors": "",
+        "journal": "",
+        "year": "",
+        "url": "",
+        "abstract": "",
+        "pdf": "",
+        "pdfVersion": ""
+      }
+    }
+  ]
+}
