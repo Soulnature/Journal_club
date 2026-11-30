@@ -15,6 +15,7 @@ import { h, openDialog, toast } from "./dom.js";
 import { GitHubClient, describeError, detectRepo } from "./github.js";
 import { icon } from "./icons.js";
 import { formatLongDate, t } from "./i18n.js";
+import { loadRadar, renderRadar, renderRecommendations } from "./radar.js";
 import { ICS_PATH, RepoStore, loadPublic } from "./store.js";
 
 const TOKEN_KEY = "jc_token";
@@ -28,6 +29,8 @@ const ctx = {
   today: "",
   adminOpen: false,
   timer: null,
+  radar: null,
+  radarState: null,
   reorder: null, // { slots: [date], order: [sourceDate] } while reordering
   save,
 };
@@ -458,11 +461,13 @@ function render() {
           ctx.reorder ? reorderPanel() : h("div", { class: "timeline" }, rest.map(sessionRow)),
         ),
       membersGrid(),
+      renderRecommendations(ctx),
+      renderRadar(ctx),
       past.length > 0 &&
         h(
           "details",
           { class: "fold" },
-          h("summary", {}, h("span", { class: "mono" }, "03"), `${t("past")}`, h("span", { class: "count mono" }, past.length)),
+          h("summary", {}, h("span", { class: "mono" }, "05"), `${t("past")}`, h("span", { class: "count mono" }, past.length)),
           h("div", { class: "timeline" }, past.map(sessionRow)),
         ),
       ctx.user && renderAdmin(ctx),
@@ -479,6 +484,10 @@ function render() {
 
 async function init() {
   root.replaceChildren(h("p", { class: "loading mono" }, t("loading")));
+  loadRadar().then((r) => {
+    ctx.radar = r;
+    render();
+  });
   const token = localStorage.getItem(TOKEN_KEY);
   if (token && ctx.repo) {
     try {

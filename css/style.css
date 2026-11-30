@@ -330,3 +330,35 @@ footer a:hover { color: var(--ink); text-decoration: none; }
   .reorder-row .grip, .reorder-row .avatar { display: none; }
   .reorder-row .slot { grid-column: 1 / -1; }
 }
+
+/* ---------- paper radar ---------- */
+.radar-live { display: inline-flex; align-items: center; gap: 6px; font-size: 0.68rem; color: var(--green);
+  text-transform: uppercase; letter-spacing: 0.12em; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.06); order: 1; }
+.radar-sub { margin: -6px 0 14px; font-size: 0.85rem; }
+.radar-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.radar-tools input { flex: 1; min-width: 200px; }
+.chips-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip-btn { font: 500 0.78rem var(--sans); color: var(--muted); background: transparent; border: 1px solid var(--line-strong);
+  padding: 6px 12px; border-radius: 999px; cursor: pointer; transition: 0.15s; }
+.chip-btn:hover { color: var(--ink); border-color: var(--cyan); }
+.chip-btn.active { color: #fff; border-color: transparent; background: var(--grad); }
+.radar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.radar-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: var(--radius);
+  background: var(--panel); border: 1px solid var(--line); transition: border-color 0.2s, transform 0.2s; }
+.radar-card:hover { border-color: rgba(139, 92, 246, 0.5); transform: translateY(-2px); }
+.radar-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.72rem; }
+.tag { font: 500 0.7rem var(--mono); padding: 2px 8px; border-radius: 6px; color: var(--cyan);
+  background: rgba(34, 211, 238, 0.08); border: 1px solid rgba(34, 211, 238, 0.25);
+  max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag.star { color: #fcd34d; background: rgba(252, 211, 77, 0.08); border-color: rgba(252, 211, 77, 0.35); }
+.tag.pre { color: var(--pink); background: rgba(244, 114, 182, 0.08); border-color: rgba(244, 114, 182, 0.3); }
+.radar-title { font: 500 0.98rem/1.4 var(--display); margin: 0; }
+.radar-title a { color: var(--ink); }
+.radar-title a:hover { color: var(--cyan); text-decoration: none; }
+.radar-card .paper-meta { font-size: 0.8rem; }
+.rec-by { margin: 0; font-size: 0.82rem; color: #c3cad8; }
+.rec-by .mono { color: var(--violet); }
+.radar-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
+.radar-more { display: flex; justify-content: center; margin-top: 14px; }
+.radar-more .btn[hidden] { display: none; }

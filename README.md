@@ -1,92 +1,114 @@
-# Journal Club 排表网站
+# Imaging Genetics Journal Club
 
-纯静态网站（英文界面、深色科技风），免费挂在 GitHub Pages 上。每周一 13:00–14:00（美东时间），汇报人自动轮流。
+**Live site: https://soulnature.github.io/Journal_club/**
 
-- 首页显示下一次、接下来的安排、每个人下次汇报的日期、往期记录
-- 登录后每个人可以在网页上填写论文（标题/作者/期刊/DOI/摘要）并上传 PDF
-- 「管理」面板可以改成员、自动往后排表、跳过假期、单独加一期、改时间地点
-- 「订阅日历」生成 `calendar.ics`，可加到 Google 日历 / Outlook，自动同步
+We meet **every Monday, 13:00–14:00 (New York time)**, and take turns presenting one paper. This site lists who presents each week, which paper they picked, the PDF, and a weekly feed of new imaging-genetics papers you can choose from.
 
-所有数据都存在这个仓库里：`data/schedule.json`（排表）、`papers/`（PDF）、`calendar.ics`。网页上每次保存就是一次 git commit，历史都可追溯、可回滚。
+Anyone can view the site. To edit it (add your paper, upload a PDF, swap dates and so on) you need to join the GitHub repository once, as described below.
 
 ---
 
-## 一、第一次部署（约 10 分钟）
+## Joining (one-time setup, about 5 minutes)
 
-### 1. 在 GitHub 新建仓库
-打开 https://github.com/new
-- Repository name：`Journal_club`
-- 选 **Public**（免费的 GitHub Pages 需要公开仓库）
-- 不要勾选 “Add a README”
-- 点 **Create repository**
+### 1. Get a GitHub account
+If you don't have one, sign up at https://github.com/signup (it's free).
 
-### 2. 把本文件夹推上去
-在终端运行（把 `你的用户名` 换掉）：
+### 2. Ask to be added as a collaborator
+Send your GitHub username to the organiser. They add you under *Settings → Collaborators*.
+GitHub then emails you an invitation. **Accept it.** You can't edit until you do.
+You can also accept it at https://github.com/Soulnature/Journal_club/invitations.
 
-```bash
-cd ~/Documents/journal-club
-git init -b main
-git add .
-git commit -m "feat: journal club site"
-git remote add origin git@github.com:Soulnature/Journal_club.git
-git push -u origin main
-```
+### 3. Create a personal access token
+The site uses this token to save your edits to the repository.
 
-### 3. 打开 GitHub Pages
-仓库页面 → **Settings** → 左侧 **Pages** →
-- Source：**Deploy from a branch**
-- Branch：**main**，文件夹 **/ (root)** → **Save**
+1. Open the site and click **Sign in to edit** (top right), then **Create token on GitHub**.
+   Or go straight to: https://github.com/settings/tokens/new?scopes=public_repo&description=Journal%20Club%20site
+2. Leave **`public_repo`** ticked (it is pre-selected). Set *Expiration* to however long you like (for example 1 year).
+3. Scroll down, click **Generate token**, and copy the string that starts with `ghp_…`.
+4. Paste it into the site's sign-in box and click **Sign in**.
 
-约 1 分钟后网站上线：`https://soulnature.github.io/Journal_club/`
+The token stays only in your browser. You won't need to enter it again on that device. On a new computer or browser, paste it again or make a new one.
 
-### 4. 邀请组员
-仓库 → **Settings** → **Collaborators** → **Add people**，输入每个人的 GitHub 用户名。对方会收到邮件，需要点接受。
+> Treat the token like a password. If it leaks, delete it at https://github.com/settings/tokens and make a new one.
 
 ---
 
-## 二、怎么登录编辑（每个人做一次）
+## Everyday use
 
-1. 打开网站，点右上角 **登录以编辑**
-2. 点 **去 GitHub 创建 token**（会自动勾好 `public_repo` 权限）
-   - Expiration 可以选 “No expiration” 或 1 年
-   - 拉到最下面点 **Generate token**，复制 `ghp_...` 开头的字符串
-3. 粘贴到网站里，点登录
+### Fill in your paper
+Find your week and click **Fill in my paper**. Enter the title, authors, journal, year and a DOI/URL, and optionally an abstract or notes. Then **Upload PDF** (max 25 MB) and click **Save**.
 
-token 只保存在自己浏览器里，之后打开网页自动是登录状态。换电脑需要重新粘贴。
+Your change shows up for you straight away. Everyone else sees it after about 1 minute, once GitHub Pages rebuilds.
 
-登录后：
-- 每一期右边有 **填写我的论文 / 编辑**：填论文信息、上传 PDF（≤25 MB）、标记“本周不开会”
-- 页面最下面 **⚙ 管理**：改成员名单、自动排表、加一期、改时间地点
+### Pick a paper from the Paper Radar
+The **Paper Radar** section lists about 80 recent papers on brain imaging × genetics. They come from PubMed, bioRxiv, medRxiv and Research Square (via Europe PMC), and the list **refreshes automatically every Monday**.
+- Filter by **★ High-impact**, **Peer-reviewed** or **Preprints**, or type keywords such as `white matter` or `UK Biobank`.
+- **Present this**: puts the paper on a session (by default the next one that has no paper yet). Afterwards, use **Edit** on that session to add the PDF.
+- **♥ Recommend**: adds the paper to **Recommended by members**, with your name and an optional note, so others can see it.
 
-保存后自己马上能看到；没登录的人大约 1 分钟后能看到（GitHub Pages 重新构建）。
+### Cancel a week, swap dates, change the order
 
----
-
-## 三、常见操作
-
-| 想做的事 | 怎么做 |
+| I want to… | How |
 |---|---|
-| 某周放假 | 编辑那一期 → 勾选“本周不开会”；或排表时在“跳过的日期”填上 |
-| 两个人换日期 | 分别编辑两期，互换汇报人 |
-| 新成员加入 | 管理 → 汇报人，加一行；再让他成为仓库 Collaborator |
-| 往后再排几轮 | 管理 → 自动排表，会接着上一个人继续轮 |
-| 改时间/地点/Zoom | 管理 → 基本设置 |
-| 撤销误操作 | 仓库的 Commits 页面能看到每次修改，可在 GitHub 上 revert |
+| Skip a week (holiday, conference) and keep the turn order | Click **⋯** on that session → **Cancel & shift everyone later**. That presenter and everyone after them move back one week, and a new session is added at the end so nobody loses a turn. |
+| Skip a week without shifting anyone | **⋯** → **Cancel this week**. The scheduled presenter misses that turn. |
+| Undo a cancellation | **⋯** → **Restore this week** |
+| Swap with someone / reorder | Click **⇅ Reorder** next to *Upcoming*. Drag the rows (or use the ↑ ↓ arrows), then click **Save order**. Each person's paper and PDF move with them, and the dates stay the same. |
+| Change only the presenter of one week | **Edit** on that session → pick the presenter → **Save** |
 
-也可以直接在 GitHub 网页上编辑 `data/schedule.json`，或用 “Add file → Upload files” 往 `papers/` 传 PDF——网站读取的就是这些文件。
+### Manage (bottom of the page, signed-in users)
+- **Presenters**: the list of people, one per line, in rotation order. Add new members here as well as on GitHub.
+- **Generate schedule**: adds the next N weeks and continues the rotation from the last presenter. You can list dates to skip.
+- **Add a single session**: adds one extra date.
+- **Settings**: club name, location / Zoom link, weekday, time and time zone.
+
+### Add the schedule to your calendar
+Click **Subscribe calendar** and copy the link into Google Calendar (*Other calendars → From URL*) or Outlook (*Add calendar → Subscribe from web*). Changes then appear in your calendar automatically. Google can take a few hours to refresh.
 
 ---
 
-## 注意
+## FAQ
 
-- 仓库是公开的，**上传的 PDF 任何人都能下载**。如果论文有版权顾虑，可以只填 DOI 链接不传 PDF。
-- token 相当于密码：不要发给别人，不要在公共电脑上登录。泄露了去 https://github.com/settings/tokens 删除即可。
-- 默认时区为 `America/New_York`，可在“基本设置”里修改。
+**I signed in but get "no write access".** You haven't been added as a collaborator yet, or you haven't accepted the email invitation (step 2).
 
-## 开发
+**"Token invalid or expired".** Make a new token (step 3) and sign in again.
 
+**Someone else saved at the same moment.** The site retries automatically, so neither edit is lost. If you still see an error, reload and try again.
+
+**I made a mistake.** Every save is a commit. The organiser can see and revert any change at https://github.com/Soulnature/Journal_club/commits/main.
+
+**Are PDFs public?** Yes. The repository is public, so anyone with the link can download uploaded PDFs. If copyright is a concern, just give the DOI link.
+
+---
+
+## For the organiser
+
+### Inviting a new member
+1. *Settings → Collaborators → Add people* and enter their GitHub username.
+2. On the site: *Manage → Presenters*, add their name, then **Save**.
+3. Optionally, *Generate schedule* to add weeks for them.
+
+### Paper Radar settings
+- Runs every Monday at 10:00 UTC via [`.github/workflows/radar.yml`](.github/workflows/radar.yml).
+  To refresh by hand: *Actions → Update Paper Radar → Run workflow*.
+- To change the topic, edit the `IMAGING_TERMS` / `GENETICS_TERMS` lists in [`scripts/fetch_radar.py`](scripts/fetch_radar.py). A paper is included if its **title** contains an imaging term **and** its title or abstract contains a genetics term. `HIGH_IMPACT` controls which journals get the ★ badge.
+
+### Where the data lives
+Everything is plain files in this repository. The site is a static page that reads and writes them through the GitHub API.
+
+| File | Contents |
+|---|---|
+| `data/schedule.json` | settings, presenters, sessions, member recommendations |
+| `data/radar.json` | auto-fetched paper list (overwritten weekly) |
+| `papers/*.pdf` | uploaded PDFs |
+| `calendar.ics` | calendar feed, regenerated on every save |
+
+You can also edit `data/schedule.json` directly on GitHub. After a manual edit, run `node scripts/build-data.mjs` to regenerate `calendar.ics`.
+
+### Development
 ```bash
-node --test tests/*.test.mjs        # 单元测试
-python3 -m http.server 8000         # 本地预览 http://localhost:8000（本地只读，登录需在 js/config.js 填 owner/repo）
-node scripts/build-data.mjs         # 手动改了 schedule.json 后重新生成 calendar.ics
+python3 -m http.server 8000            # preview at http://localhost:8000 (read-only locally)
+node --test tests/*.test.mjs           # JS unit tests
+python3 -m pytest tests/               # radar fetcher tests
+python3 scripts/fetch_radar.py         # refresh data/radar.json by hand
 ```

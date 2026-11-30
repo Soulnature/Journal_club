@@ -142,3 +142,28 @@ test("pdfPathFor is unique and passes path validation", () => {
   assert.equal(p, "papers/2026-12-07-sheikh-muhammad-saiful-islam-abc.pdf");
   assert.equal(safePdfPath(p), p);
 });
+
+import { addRecommendation, removeRecommendation, usePaperForSession } from "../js/core.js";
+
+test("recommendations: add (dedupe, newest first), remove, survive normalize", () => {
+  const paper = { id: "MED:1", title: "Brain GWAS", authors: "A", journal: "Nat Genet", year: "2026", url: "https://doi.org/1", abstract: "x" };
+  let d = addRecommendation(sample(), paper, "Soulnature", "great", "2026-11-29");
+  d = addRecommendation(d, { ...paper, id: "MED:2", title: "Other" }, "zx", "", "2026-11-29");
+  d = addRecommendation(d, paper, "Soulnature", "still great", "2026-11-30");
+  assert.deepEqual(d.recommendations.map((r) => r.id), ["MED:1", "MED:2"]);
+  assert.equal(d.recommendations[0].note, "still great");
+  const n = normalizeData(JSON.parse(JSON.stringify({ ...d, recommendations: [...d.recommendations, { title: "" }, { title: "Bad", url: "javascript:x" }] })));
+  assert.equal(n.recommendations.length, 3);
+  assert.equal(n.recommendations[2].url, "");
+  assert.deepEqual(removeRecommendation(n, "MED:2").recommendations.map((r) => r.id), ["MED:1", n.recommendations[2].id]);
+});
+
+test("usePaperForSession fills paper and drops a stale PDF", () => {
+  const d = usePaperForSession(sample(), "2026-12-07", { title: "New paper", journal: "Cell", url: "https://doi.org/2" });
+  const s = d.sessions.find((x) => x.date === "2026-12-07");
+  assert.equal(s.paper.title, "New paper");
+  assert.equal(s.paper.pdf, "", "old B paper PDF no longer applies");
+  assert.equal(s.presenter, "B");
+  const same = usePaperForSession(sample(), "2026-12-07", { title: "B paper" });
+  assert.equal(same.sessions[1].paper.pdf, "papers/x-b-1.pdf");
+});

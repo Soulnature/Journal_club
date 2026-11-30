@@ -149,7 +149,7 @@ export function renderAdmin(ctx) {
   return h(
     "details",
     { class: "admin", open: ctx.adminOpen, onToggle: (e) => (ctx.adminOpen = e.currentTarget.open) },
-    h("summary", {}, h("span", { class: "mono" }, "04"), t("admin")),
+    h("summary", {}, h("span", { class: "mono" }, "06"), t("admin")),
     h("div", { class: "admin-grid" }, membersCard(ctx), generateCard(ctx), addOneCard(ctx), settingsCard(ctx)),
   );
 }

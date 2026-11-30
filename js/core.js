@@ -128,6 +128,21 @@ function normalizePaper(p) {
   };
 }
 
+function normalizeRecommendation(r) {
+  return {
+    id: str(r.id, 120) || str(r.url, 300) || str(r.title, 300),
+    title: str(r.title, 500),
+    authors: str(r.authors, 1000),
+    journal: str(r.journal, 300),
+    year: str(r.year, 10),
+    url: safeUrl(r.url),
+    abstract: str(r.abstract, 5000),
+    by: str(r.by, 100),
+    note: str(r.note, 500),
+    addedAt: isValidDate(r.addedAt) ? r.addedAt : "",
+  };
+}
+
 function normalizeSession(s) {
   return {
     date: s.date,
@@ -153,11 +168,15 @@ export function normalizeData(raw) {
   const members = Array.isArray(src.members)
     ? [...new Set(src.members.map((m) => str(m, 200).trim()).filter(Boolean))]
     : [];
+  const recommendations = (Array.isArray(src.recommendations) ? src.recommendations : [])
+    .filter((r) => r && typeof r === "object" && str(r.title).trim())
+    .slice(0, 200)
+    .map(normalizeRecommendation);
   const seen = new Set();
   const sessions = (Array.isArray(src.sessions) ? src.sessions : [])
     .filter((s) => s && isValidDate(s.date) && !seen.has(s.date) && seen.add(s.date))
     .map(normalizeSession);
-  return { settings, members, sessions: sortSessions(sessions) };
+  return { settings, members, sessions: sortSessions(sessions), recommendations };
 }
 
 // ---------- schedule ----------
@@ -347,4 +366,42 @@ export function buildIcs(data, siteUrl = "", now = new Date()) {
   }
   lines.push("END:VCALENDAR");
   return lines.map(icsFold).join("\r\n") + "\r\n";
+}
+
+// ---------- recommendations ----------
+
+/** Fields of a radar/recommended paper that map onto a session's paper. */
+export function paperFields(p) {
+  return {
+    title: str(p.title, 500),
+    authors: str(p.authors, 1000),
+    journal: str(p.journal, 300),
+    year: str(p.year, 10),
+    url: safeUrl(p.url),
+    abstract: str(p.abstract, 5000),
+  };
+}
+
+export function addRecommendation(data, paper, by, note, today) {
+  const id = paper.id || paper.url || paper.title;
+  const rest = (data.recommendations || []).filter((r) => r.id !== id);
+  const rec = { ...paperFields(paper), id, by, note, addedAt: today };
+  return { ...data, recommendations: [rec, ...rest] };
+}
+
+export function removeRecommendation(data, id) {
+  return { ...data, recommendations: (data.recommendations || []).filter((r) => r.id !== id) };
+}
+
+/** Put a paper on a session, keeping that session's PDF only if it is the same paper. */
+export function usePaperForSession(data, date, paper) {
+  return {
+    ...data,
+    sessions: data.sessions.map((s) => {
+      if (s.date !== date) return s;
+      const fields = paperFields(paper);
+      const same = s.paper.title && s.paper.title === fields.title;
+      return { ...s, paper: { ...s.paper, ...fields, ...(same ? {} : { pdf: "", pdfVersion: "" }) } };
+    }),
+  };
 }
