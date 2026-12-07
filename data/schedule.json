@@ -37,14 +37,14 @@
       "cancelled": false,
       "note": "",
       "paper": {
-        "title": "",
-        "authors": "",
-        "journal": "",
-        "year": "",
-        "url": "",
-        "abstract": "",
-        "pdf": "",
-        "pdfVersion": ""
+        "title": "A Multimodal MRI\u000bFoundation Model Unifies\u000bLifespan Brain Charts and\u000bMaps Clinical Deviations",
+        "authors": "Ruiying Liu, Yaotian Wang, … Ying Guo, Yun Wang",
+        "journal": "MEDRXIV PREPRINT",
+        "year": "2026.12",
+        "url": "https://www.medrxiv.org/content/10.64898/2026.11.19.26367314v1.full.pdf",
+        "abstract": "Structural and diffusion MRI capture complementary information about the brain, yet their\nlifespan charts remain separate. Using 97,236 scans from 34,641 participants across 71\ndatasets spanning 19 gestational weeks to 100 years, we developed NeuroLS, a selfsupervised multimodal foundation model for harmonized segmentation of T1-weighted, T2-\nweighted and diffusion-derived images. NeuroLS extends diffusion charting into fetal life,\nmapping regional volumes, fractional anisotropy (FA) and mean diffusivity (MD) onto\ncomparable age- and sex-specific trajectories. Prenatally, the white matter volume (WMV) and\nMD landmarks were temporally indistinguishable and preceded the FA minimum by 3.3 weeks.\nPostnatally, a robust WMV-FA-MD sequence spanned 26.7 years. From fetal malformations to\nAlzheimer’s disease, multimodal profiles varied by anatomy, direction and domain. Four of ten\nmultimodal cohorts showed significant diffusion-derived deviation despite nonsignificant global\nvolume deviation; combined structural-diffusion indices were significant in all ten. NeuroLS\nprovides a fetal-to-aging reference revealing where and how brains diverge from expected\ntrajectories",
+        "pdf": "papers/2026-12-07-xingzhong-zhao-mxdjmggo.pdf",
+        "pdfVersion": "mxdjmggo"
       }
     },
     {
@@ -271,5 +271,6 @@
         "pdfVersion": ""
       }
     }
-  ]
+  ],
+  "recommendations": []
 }
